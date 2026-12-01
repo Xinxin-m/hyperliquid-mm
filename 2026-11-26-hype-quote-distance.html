@@ -32,8 +32,247 @@ body>main{max-width:1400px;margin:auto;padding:2rem clamp(16px,3vw,42px) 4rem}h1
   #class-filter-panel{flex-wrap:wrap}
   .decile-grid figure figcaption{overflow-wrap:anywhere}
 }
-</style></head><body>
-<header><div class="bar"><button class="theme" id="theme" aria-label="Switch to dark mode" title="Switch color theme">◐</button><span class="brand">Market-maker liquidity</span><nav class="nav" aria-label="Report views" id="navigation"></nav></div></header>
+</style><!-- wallet-report-shell-head -->
+<style id="wallet-report-shell">
+:root[data-wallet-report][data-theme] {
+  color-scheme: light;
+  font-size: 16px;
+  --paper: #f8f8f8;
+  --panel: #fff;
+  --soft: #eee;
+  --ink: #202020;
+  --muted: #5c5c5c;
+  --line: #dcdcdc;
+  --accent: #285a95;
+  --accent-soft: #e8eff8;
+  --wallet-control-size: 2.75rem;
+  --wallet-control-inset: .65rem;
+  --wallet-rail-width: 11rem;
+  --radius: 6px;
+  --bg: var(--paper);
+  --surface: var(--panel);
+  --surface-2: var(--soft);
+  --sec: var(--muted);
+  --rule: var(--line);
+}
+:root[data-wallet-report][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #000;
+  --panel: #141414;
+  --soft: #232323;
+  --ink: #ededed;
+  --muted: #b4b4b4;
+  --line: #393939;
+  --accent: #a9caff;
+  --accent-soft: #222e40;
+}
+html[data-wallet-report] body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.52 system-ui, sans-serif;
+}
+html[data-wallet-report] body > main {
+  padding-top: 3.75rem;
+}
+html[data-wallet-report] main h1 {
+  font-family: inherit;
+  font-size: clamp(1.75rem, 3vw, 2.625rem);
+  font-weight: 700;
+  line-height: 1.13;
+  letter-spacing: -.035em;
+  padding-inline-end: 0;
+}
+.wallet-report-control {
+  position: fixed;
+  top: var(--wallet-control-inset);
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  width: var(--wallet-control-size);
+  height: var(--wallet-control-size);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+#wallet-menu-toggle { left: var(--wallet-control-inset); }
+#wallet-theme-toggle { right: var(--wallet-control-inset); }
+.wallet-report-control:hover { background: var(--soft); }
+.wallet-report-control:focus-visible, #wallet-report-rail a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#wallet-theme-toggle .sun,
+[data-theme="dark"] #wallet-theme-toggle .moon { display: none; }
+[data-theme="dark"] #wallet-theme-toggle .sun { display: block; }
+#wallet-report-rail {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: .2rem;
+  width: var(--wallet-rail-width);
+  margin: 0;
+  padding: 3.85rem var(--wallet-control-inset) .65rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-inline-end: 1px solid var(--line);
+  background: var(--panel);
+}
+#wallet-report-rail[hidden] { display: none; }
+#wallet-report-rail a {
+  flex: none;
+  display: block;
+  padding: .58rem .65rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+#wallet-report-rail a:hover, #wallet-report-rail a[aria-current="page"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+#wallet-report-rail a[aria-current="page"] { font-weight: 700; }
+.wallet-report-related { margin-top: 1.5rem; }
+@media (width < 800px) {
+  html[data-wallet-report] body:has(#wallet-report-rail:not([hidden]))::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(0 0 0 / .45);
+  }
+}
+@media (min-width: 800px) {
+  html[data-wallet-report] body { padding-inline-start: 3.5rem; }
+  html[data-wallet-report] body:has(#wallet-report-rail:not([hidden])) {
+    padding-inline-start: var(--wallet-rail-width);
+  }
+}
+
+.wallet-report-control svg { width: 19px; height: 19px; overflow: visible; }
+html[data-wallet-report] body > main { padding-top: 2rem; }
+html[data-wallet-report] header .bar {
+  padding-inline-end: calc(var(--wallet-control-size) + 2 * var(--wallet-control-inset));
+}
+@media (max-width: 799px) {
+  html[data-wallet-report] header .bar {
+    padding-inline-start: calc(var(--wallet-control-size) + 2 * var(--wallet-control-inset));
+  }
+}
+/* 650px is the page's own breakpoint, where its view tabs wrap below the title. */
+@media (max-width: 650px) {
+  html[data-wallet-report] header .bar { padding-inline: clamp(16px, 3vw, 42px); }
+  html[data-wallet-report] header .brand {
+    padding-inline-start: calc(var(--wallet-control-size) + var(--wallet-control-inset));
+  }
+  html[data-wallet-report] body > main { padding-top: 1.4rem; }
+}
+</style>
+<script>
+(() => {
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const desktop = matchMedia('(min-width: 800px)');
+  const storageKey = 'hype-wallet-report-theme';
+  const isLocalFile = location.protocol === 'file:';
+  const valid = value => value === 'dark' || value === 'light';
+  let selected;
+  try { selected = localStorage.getItem(storageKey); } catch {}
+  const linked = new URLSearchParams(location.search).get('theme');
+  if (valid(linked)) selected = linked;
+  if (!valid(selected)) selected = null;
+
+  function setTheme() {
+    const theme = selected || (system.matches ? 'dark' : 'light');
+    root.dataset.theme = theme;
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    return theme;
+  }
+
+  root.dataset.walletReport = '';
+  setTheme();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('wallet-theme-toggle');
+    const toggle = document.getElementById('wallet-menu-toggle');
+    const rail = document.getElementById('wallet-report-rail');
+    const links = Array.from(rail.querySelectorAll('a'), link => [link, link.href]);
+
+    function updateTheme() {
+      const theme = setTheme();
+      const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      for (const source of document.querySelectorAll('source[data-wallet-dark]')) {
+        source.media = theme === 'dark' ? 'all' : 'not all';
+      }
+      if (isLocalFile) {
+        for (const [link, href] of links) {
+          const url = new URL(href);
+          if (selected) url.searchParams.set('theme', selected);
+          link.href = url.href;
+        }
+      }
+      document.dispatchEvent(new Event('wallet-report-themechange'));
+    }
+
+    function expand(open) {
+      rail.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      const label = open ? 'Hide wallet reports' : 'Show wallet reports';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    }
+
+    button.addEventListener('click', () => {
+      selected = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(storageKey, selected); } catch {}
+      if (valid(new URLSearchParams(location.search).get('theme'))) {
+        const url = new URL(location.href);
+        url.searchParams.set('theme', selected);
+        try { history.replaceState(history.state, '', url); } catch {}
+      }
+      updateTheme();
+    });
+    system.addEventListener('change', () => { if (!selected) updateTheme(); });
+    toggle.addEventListener('click', () => expand(rail.hidden));
+    desktop.addEventListener('change', event => expand(event.matches));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !rail.hidden && (!desktop.matches || rail.contains(document.activeElement) || document.activeElement === toggle)) {
+        expand(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!desktop.matches && !rail.hidden && !rail.contains(event.target) && !toggle.contains(event.target)) {
+        expand(false);
+      }
+    });
+
+    expand(desktop.matches);
+    updateTheme();
+  });
+})();
+</script>
+<!-- /wallet-report-shell-head -->
+</head><body><!-- wallet-report-shell-menu -->
+<button id="wallet-menu-toggle" class="wallet-report-control" type="button" aria-label="Show wallet reports" aria-expanded="false" aria-controls="wallet-report-rail"><svg class="" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button id="wallet-theme-toggle" class="wallet-report-control" type="button" aria-label="Switch to dark mode"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"/></svg><svg class="sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
+<nav id="wallet-report-rail" aria-label="Wallet reports" hidden><a href="2026-11-26-hype-quote-distance.html#view=compare" aria-current="page">Quote distance</a><a href="hype-very-fast-wallets.html">Very fast</a><a href="hype-fast-wallets.html">Fast</a><a href="hype-one-sided-wallets.html">One-sided</a><a href="hype-two-sided-wallets.html">Two-sided</a><a href="hype-one-sided-lifetime.html">One-sided lifetime</a><a href="hype-one-sided-cases.html">One-sided cases</a><a href="hype-taker-wallets.html">Taker</a><a href="hype-lifetime-touch.html">Lifetime touch</a><a href="hype-mm-types.html">Types and P&L</a></nav>
+<!-- /wallet-report-shell-menu -->
+
+<header><div class="bar"><span class="brand">Market-maker liquidity</span><nav class="nav" aria-label="Report views" id="navigation"></nav></div></header>
 <main><section id="normal" hidden>
 <h1 id="liquidity-title">Liquidity in normal times</h1><p class="meta" id="normal-sample"></p>
 <p class="meta" id="population-note">Wallets qualify on each coin with ≥11 UTC days of ≥1,000 distinct accepted add-liquidity-only orders. Roster history runs March 27, 2025 to June 30, 2026 (BTC starts September 27). Charts include all covered study days. <strong>Unclassified</strong> is a qualified wallet-coin without a label for the selected dimension and window.</p>
@@ -764,7 +1003,7 @@ function showRequested() {
 }
 window.addEventListener('hashchange', showRequested);
 showRequested();
-const theme=document.getElementById('theme');function setTheme(v){document.documentElement.dataset.theme=v;theme.setAttribute('aria-label',v==='dark'?'Switch to light mode':'Switch to dark mode');localStorage.setItem('quote-distance-theme',v)}try{setTheme(localStorage.getItem('quote-distance-theme')||'light')}catch(e){}theme.addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+
 }
 startReport().catch(error => {
   console.error(error);
