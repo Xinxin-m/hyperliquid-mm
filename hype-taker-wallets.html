@@ -199,6 +199,21 @@ html[data-wallet-report] main h1 {
     padding-inline-start: var(--wallet-rail-width);
   }
 }
+/* The head script sets data-wallet-rail before the body parses, so the rail and
+   page offset are right on first paint instead of after the page finishes loading. */
+html[data-wallet-report] { background: var(--paper); }
+html[data-wallet-rail="open"] #wallet-report-rail { display: flex; }
+html[data-wallet-rail="closed"] #wallet-report-rail { display: none; }
+@media (min-width: 800px) {
+  html[data-wallet-report][data-wallet-rail="open"] body { padding-inline-start: var(--wallet-rail-width); }
+  html[data-wallet-report][data-wallet-rail="closed"] body { padding-inline-start: 3.5rem; }
+}
+/* Same-site page changes keep the old page on screen until the new one paints. */
+@view-transition { navigation: auto; }
+#wallet-report-rail { view-transition-name: wallet-rail; }
+#wallet-menu-toggle { view-transition-name: wallet-menu-toggle; }
+#wallet-theme-toggle { view-transition-name: wallet-theme-toggle; }
+::view-transition-group(*) { animation-duration: .12s; }
 </style>
 <script>
 (() => {
@@ -224,6 +239,17 @@ html[data-wallet-report] main h1 {
 
   root.dataset.walletReport = '';
   setTheme();
+  const railKey = 'hype-wallet-report-rail';
+  let railClosed = false;
+  try { railClosed = sessionStorage.getItem(railKey) === 'closed'; } catch {}
+  root.dataset.walletRail = desktop.matches && !railClosed ? 'open' : 'closed';
+  // A skipped page transition (fast clicks, background tabs) is expected, not an error.
+  for (const type of ['pageswap', 'pagereveal']) {
+    addEventListener(type, event => {
+      const transition = event.viewTransition;
+      if (transition) for (const step of ['ready', 'finished', 'updateCallbackDone']) transition[step]?.catch(() => {});
+    });
+  }
 
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.getElementById('wallet-theme-toggle');
@@ -251,6 +277,7 @@ html[data-wallet-report] main h1 {
 
     function expand(open) {
       rail.hidden = !open;
+      root.dataset.walletRail = open ? 'open' : 'closed';
       toggle.setAttribute('aria-expanded', String(open));
       const label = open ? 'Hide wallet reports' : 'Show wallet reports';
       toggle.setAttribute('aria-label', label);
@@ -268,7 +295,12 @@ html[data-wallet-report] main h1 {
       updateTheme();
     });
     system.addEventListener('change', () => { if (!selected) updateTheme(); });
-    toggle.addEventListener('click', () => expand(rail.hidden));
+    toggle.addEventListener('click', () => {
+      expand(rail.hidden);
+      if (desktop.matches) {
+        try { sessionStorage.setItem(railKey, rail.hidden ? 'closed' : 'open'); } catch {}
+      }
+    });
     desktop.addEventListener('change', event => expand(event.matches));
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !rail.hidden && (!desktop.matches || rail.contains(document.activeElement) || document.activeElement === toggle)) {
@@ -282,11 +314,12 @@ html[data-wallet-report] main h1 {
       }
     });
 
-    expand(desktop.matches);
+    expand(root.dataset.walletRail === 'open');
     updateTheme();
   });
 })();
 </script>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":"#wallet-report-rail a"},"eagerness":"moderate"}]}</script>
 <!-- /wallet-report-shell-head -->
 </head>
 <body><!-- wallet-report-shell-menu -->
